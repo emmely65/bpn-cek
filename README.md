@@ -56,3 +56,10 @@ Aplikasi web lokal pendamping **ArcGIS Desktop (ArcMap)** untuk percepatan pembe
 1. Letakkan folder proyek di dalam direktori server web lokal (misalnya `c:\laragon\www\bot bpn` pada **Laragon**, atau jalankan server statis apa pun seperti `npx serve .` / `python -m http.server 8080`).
 2. Buka di browser melalui `http://localhost/bot%20bpn/` (atau port server lokal yang digunakan).
 3. Seluruh pemrosesan berkas `.shp`, `.dbf`, `.xls`, dan foto Gambar Ukur berjalan sepenuhnya di sisi klien (*client-side memory*) demi menjaga kerahasiaan dokumen pertanahan.
+
+---
+
+## Hak Cipta
+
+&copy; 2026 **Kang_MUS**. All rights reserved.
+

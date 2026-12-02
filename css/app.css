@@ -1346,6 +1346,30 @@ body {
   padding: 32px 12px;
 }
 
+/* App Footer */
+
+.app-footer {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 14px 20px 26px;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.footer-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.app-footer strong {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
 /* Dialog Modal */
 
 dialog.modal {
