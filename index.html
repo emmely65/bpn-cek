@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BPN Blora — NLP &amp; ArcGIS Helper</title>
+  <link rel="stylesheet" href="./vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="./css/app.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <h1 class="brand-title">BPN Blora Helper</h1>
+        <span class="brand-meta">TM-3° Zona 49.2 · EPSG:23836</span>
+      </div>
+
+      <nav class="header-nav" aria-label="Navigasi utama">
+        <div class="nav-capsule">
+          <button type="button" class="tab-btn is-active" data-tab="calculator">
+            Kalkulator &amp; Peta
+          </button>
+          <button type="button" class="tab-btn" data-tab="dictionary">
+            Kamus Blok
+            <span class="tab-badge" id="badge-dict-count">0</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="pending">
+            Pending
+            <span class="tab-badge" id="badge-pending-count">0</span>
+          </button>
+        </div>
+        <button type="button" class="btn btn-sm" id="btn-open-settings" title="Atur nama kolom atribut ArcGIS">
+          Kolom SQL
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- TAB 1: KALKULATOR, PETA SHP & QUERY -->
+    <section id="tab-calculator" class="tab-panel">
+      <div class="workspace-grid">
+        <!-- LEFT COLUMN -->
+        <div class="stack">
+          <!-- PANEL: SHP + XLS -->
+          <div class="panel">
+            <div class="panel-head">
+              <h2 class="panel-title">Peta Persil Desa (SHP + XLS)</h2>
+              <div class="btn-group">
+                <input
+                  type="file"
+                  id="shp-file-input"
+                  multiple
+                  accept=".shp,.dbf,.prj,.xls,.xlsx,.csv"
+                  hidden
+                >
+                <button type="button" class="btn btn-sm btn-primary" id="btn-load-shp">
+                  Muat SHP / XLS
+                </button>
+                <button type="button" class="btn btn-sm btn-danger" id="btn-clear-shp" hidden>
+                  Hapus
+                </button>
+              </div>
+            </div>
+            <div class="panel-body stack">
+              <div id="shp-status-bar" class="shp-status" data-loaded="false"></div>
+
+              <div id="shp-search-wrap" class="field" hidden>
+                <label for="shp-search-input">Cari NIB / Nama Pemilik</label>
+                <input
+                  type="search"
+                  id="shp-search-input"
+                  placeholder="Ketik NIB (00792) atau nama pemilik..."
+                  autocomplete="off"
+                >
+                <div id="shp-search-results" class="shp-results" hidden></div>
+                <div id="shp-seq-nib-box" class="seq-nib-box" hidden></div>
+              </div>
+
+              <div id="shp-area-sleuth-wrap" class="sleuth-box" hidden>
+                <div class="sleuth-head">
+                  <span class="sleuth-title">Filter Poligon Berdasarkan Luas &amp; Gambar Ukur</span>
+                  <div class="btn-group">
+                    <input type="file" id="sketch-file-input" accept="image/*" hidden>
+                    <button type="button" class="btn btn-sm" id="btn-pick-sketch">+ Gambar Ukur</button>
+                    <button type="button" class="btn btn-sm btn-danger" id="btn-remove-sketch" hidden>Hapus Gambar</button>
+                    <button type="button" class="btn btn-sm btn-primary" id="btn-run-area-sleuth">Sorot</button>
+                    <button type="button" class="btn btn-sm" id="btn-reset-sleuth">Reset</button>
+                  </div>
+                </div>
+                <div class="field-grid">
+                  <div class="field">
+                    <label for="sleuth-area-input">Luas Berkas (m²)</label>
+                    <input type="text" id="sleuth-area-input" class="mono" placeholder="2365">
+                  </div>
+                  <div class="field">
+                    <label for="sleuth-area-tol">Toleransi (±%)</label>
+                    <input type="number" id="sleuth-area-tol" class="mono" min="1" max="50" step="1" value="10">
+                  </div>
+                </div>
+                <div class="sleuth-checks">
+                  <label class="checkbox-row">
+                    <input type="checkbox" id="sleuth-orphan-only" checked>
+                    Belum ter-join saja
+                  </label>
+                  <label class="checkbox-row">
+                    <input type="checkbox" id="sleuth-near-only">
+                    Radius ≤ 600 m
+                  </label>
+                </div>
+
+                <div id="sketch-workspace" class="sketch-box" hidden>
+                  <div class="sketch-bar">
+                    <span id="sketch-status" class="field-help">Klik sudut-sudut bidang pada gambar</span>
+                    <div class="btn-group">
+                      <button type="button" class="btn btn-sm" id="btn-sketch-reset-pts">Ulang Sudut</button>
+                      <button type="button" class="btn btn-sm" id="btn-sketch-overlay">Overlay Peta</button>
+                    </div>
+                  </div>
+                  <div class="sketch-canvas-wrap">
+                    <canvas id="sketch-canvas"></canvas>
+                  </div>
+                  <div id="sketch-overlay-controls" class="sketch-sliders" hidden>
+                    <label class="slider-item">
+                      <span>Ukuran <strong class="mono" id="sketch-size-val">200m</strong></span>
+                      <input type="range" id="sketch-size-slider" min="50" max="600" step="10" value="200">
+                    </label>
+                    <label class="slider-item">
+                      <span>Putar <strong class="mono" id="sketch-rot-val">0°</strong></span>
+                      <input type="range" id="sketch-rot-slider" min="-45" max="45" step="1" value="0">
+                    </label>
+                    <label class="slider-item">
+                      <span>Opasitas</span>
+                      <input type="range" id="sketch-opacity-slider" min="20" max="100" step="5" value="85">
+                    </label>
+                  </div>
+                </div>
+
+                <div id="sleuth-area-results" class="sleuth-results" hidden></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PANEL: BATAS TETANGGA SU -->
+          <div class="panel" id="neighbor-panel">
+            <div class="panel-head">
+              <h2 class="panel-title">Batas Tetangga (Surat Ukur)</h2>
+              <div class="btn-group">
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  id="btn-nb-copy-sql"
+                  title="Salin query gabungan tetangga untuk ArcMap"
+                  disabled
+                >Salin SQL</button>
+                <button type="button" class="btn btn-sm" id="btn-nb-clear">Reset</button>
+              </div>
+            </div>
+            <div class="panel-body stack">
+              <div class="table-scroll">
+                <table class="neighbor-table">
+                  <thead>
+                    <tr>
+                      <th style="width: 78px;">Arah</th>
+                      <th>Nama Pemilik / Batas</th>
+                      <th style="width: 185px;">Status SHP</th>
+                      <th style="width: 56px;">Peta</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><span class="nb-dir-tag">Utara</span></td>
+                      <td>
+                        <input type="text" id="nb-input-utara" placeholder="Misal: Sadit / Jalan" autocomplete="off">
+                      </td>
+                      <td id="nb-status-utara"><span class="text-muted">—</span></td>
+                      <td id="nb-action-utara"></td>
+                    </tr>
+                    <tr>
+                      <td><span class="nb-dir-tag">Timur</span></td>
+                      <td>
+                        <input type="text" id="nb-input-timur" placeholder="Misal: Satari, Mami" autocomplete="off">
+                      </td>
+                      <td id="nb-status-timur"><span class="text-muted">—</span></td>
+                      <td id="nb-action-timur"></td>
+                    </tr>
+                    <tr>
+                      <td><span class="nb-dir-tag">Selatan</span></td>
+                      <td>
+                        <input type="text" id="nb-input-selatan" placeholder="Misal: Taher, Jaenap, Tarmin" autocomplete="off">
+                      </td>
+                      <td id="nb-status-selatan"><span class="text-muted">—</span></td>
+                      <td id="nb-action-selatan"></td>
+                    </tr>
+                    <tr>
+                      <td><span class="nb-dir-tag">Barat</span></td>
+                      <td>
+                        <input type="text" id="nb-input-barat" placeholder="Misal: Lorong / Puryanto" autocomplete="off">
+                      </td>
+                      <td id="nb-status-barat"><span class="text-muted">—</span></td>
+                      <td id="nb-action-barat"></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div id="nb-cluster-box" class="nb-cluster-list" hidden></div>
+            </div>
+          </div>
+
+          <!-- PANEL: LOKASI BLOK -->
+          <div class="panel">
+            <div class="panel-head">
+              <h2 class="panel-title">Lokasi Blok / Koordinat</h2>
+              <div class="btn-group">
+                <button type="button" class="btn btn-sm" id="btn-quick-save-dict">+ Kamus</button>
+                <button type="button" class="btn btn-sm" id="btn-quick-pending">+ Pending</button>
+              </div>
+            </div>
+            <div class="panel-body">
+              <div class="field-grid">
+                <div class="field">
+                  <label for="calc-blok-search">Cari Blok</label>
+                  <input type="search" id="calc-blok-search" placeholder="sudung wado">
+                </div>
+                <div class="field">
+                  <label for="calc-blok-select">Pilih Blok</label>
+                  <select id="calc-blok-select"></select>
+                </div>
+                <div class="field is-full">
+                  <label for="calc-coord-input">Koordinat Google Maps (Opsional)</label>
+                  <input
+                    type="text"
+                    id="calc-coord-input"
+                    class="mono"
+                    placeholder="-7.197491, 111.475887"
+                    autocomplete="off"
+                  >
+                  <div id="calc-coord-feedback" class="notice" hidden></div>
+                  <div id="calc-bounds-warning" class="notice" hidden></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- INTERACTIVE MAP -->
+          <div class="panel">
+            <div class="panel-head">
+              <h2 class="panel-title">Peta Satelit</h2>
+              <div class="btn-group">
+                <label class="checkbox-row">
+                  <input type="checkbox" id="toggle-parcel-overlay" checked>
+                  SHP
+                </label>
+                <label class="checkbox-row">
+                  <input type="checkbox" id="toggle-grid-overlay" checked>
+                  Grid 3×3
+                </label>
+                <div class="segmented" role="group" aria-label="Pilih lapisan peta">
+                  <button type="button" id="btn-layer-sat" class="is-active">Satelit</button>
+                  <button type="button" id="btn-layer-osm">OSM</button>
+                </div>
+              </div>
+            </div>
+            <div class="map-subbar">
+              <div class="btn-group">
+                <label class="checkbox-row">
+                  <input type="checkbox" id="toggle-roads-overlay">
+                  <span class="legend-dot is-road"></span>Jalan
+                </label>
+                <label class="checkbox-row">
+                  <input type="checkbox" id="toggle-water-overlay">
+                  <span class="legend-dot is-water"></span>Sungai
+                </label>
+                <label class="checkbox-row">
+                  <input type="checkbox" id="toggle-rails-overlay">
+                  <span class="legend-dot is-rail"></span>Rel PJKA
+                </label>
+              </div>
+              <span id="map-net-status" class="field-help" hidden></span>
+            </div>
+            <div class="map-wrap">
+              <div id="map-offline-banner" class="map-offline-banner" hidden></div>
+              <div id="map-canvas" aria-label="Peta interaktif Kabupaten Blora"></div>
+              <div class="map-foot">
+                <span>Biru: ter-join · Kuning: belum ter-join</span>
+                <span class="mono">Grid 500 × 500 m</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN -->
+        <div class="stack">
+          <div class="panel">
+            <div class="panel-head">
+              <h2 class="panel-title">Koordinat Go To XY &amp; NLP</h2>
+              <button type="button" class="btn btn-sm btn-primary" id="btn-copy-xy">Salin X, Y</button>
+            </div>
+            <div class="panel-body">
+              <div class="source-pill">
+                <strong>Titik aktif:</strong>
+                <span id="active-point-source">—</span>
+              </div>
+
+              <div class="tm3-row">
+                <div class="coord-box">
+                  <div>
+                    <div class="coord-box-label">Easting (X) · Meters</div>
+                    <div class="coord-box-value" id="out-tm3-x">—</div>
+                  </div>
+                  <button type="button" class="btn btn-sm" id="btn-copy-x">Salin</button>
+                </div>
+                <div class="coord-box">
+                  <div>
+                    <div class="coord-box-label">Northing (Y) · Meters</div>
+                    <div class="coord-box-value" id="out-tm3-y">—</div>
+                  </div>
+                  <button type="button" class="btn btn-sm" id="btn-copy-y">Salin</button>
+                </div>
+              </div>
+
+              <div class="nlp-scales">
+                <div class="nlp-scale-item">
+                  <div>
+                    <div class="nlp-scale-label">Skala 1:10.000</div>
+                    <div class="nlp-scale-code" id="out-nlp-10000">—</div>
+                  </div>
+                  <button type="button" class="btn btn-sm" data-copy-target="out-nlp-10000" data-copy-label="NLP 1:10.000">Salin</button>
+                </div>
+                <div class="nlp-scale-item">
+                  <div>
+                    <div class="nlp-scale-label">Skala 1:2.500</div>
+                    <div class="nlp-scale-code" id="out-nlp-2500">—</div>
+                  </div>
+                  <button type="button" class="btn btn-sm" data-copy-target="out-nlp-2500" data-copy-label="NLP 1:2.500">Salin</button>
+                </div>
+                <div class="nlp-scale-item is-primary">
+                  <div>
+                    <div class="nlp-scale-label">Skala 1:1.000 (Utama)</div>
+                    <div class="nlp-scale-code" id="out-nlp-1000">—</div>
+                  </div>
+                  <button type="button" class="btn btn-sm btn-primary" data-copy-target="out-nlp-1000" data-copy-label="NLP 1:1.000">Salin</button>
+                </div>
+                <div class="nlp-scale-item">
+                  <div>
+                    <div class="nlp-scale-label">Skala 1:500</div>
+                    <div class="nlp-scale-code" id="out-nlp-500">—</div>
+                  </div>
+                  <button type="button" class="btn btn-sm" data-copy-target="out-nlp-500" data-copy-label="NLP 1:500">Salin</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h2 class="panel-title">Matriks 3×3 Tetangga (1:1.000)</h2>
+              <span class="field-help">Klik sel untuk salin</span>
+            </div>
+            <div class="panel-body">
+              <div id="nlp-matrix-grid" class="matrix-grid"></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h2 class="panel-title">Query SQL ArcMap</h2>
+              <button type="button" class="btn btn-sm" id="btn-clear-attr">Reset</button>
+            </div>
+            <div class="panel-body">
+              <div class="sql-filter-box">
+                <div class="field-grid">
+                  <div class="field">
+                    <label for="calc-nib">NIB</label>
+                    <input type="text" id="calc-nib" class="mono" placeholder="00951">
+                  </div>
+                  <div class="field">
+                    <label for="calc-nama">Nama Pemilik</label>
+                    <input type="text" id="calc-nama" placeholder="NGASIPAN">
+                  </div>
+                  <div class="field">
+                    <label for="calc-luas">Luas (m²)</label>
+                    <input type="number" id="calc-luas" class="mono" min="0" step="any" placeholder="332">
+                  </div>
+                  <div class="field">
+                    <label for="calc-tolerance">Toleransi (%)</label>
+                    <input type="number" id="calc-tolerance" class="mono" min="0" max="100" step="0.5" value="5">
+                  </div>
+                </div>
+                <div class="sql-filter-toolbar">
+                  <div class="btn-group">
+                    <label class="checkbox-row">
+                      <input type="checkbox" id="calc-upper-name" checked>
+                      UPPER() Nama
+                    </label>
+                    <label class="checkbox-row">
+                      <input type="checkbox" id="calc-numeric-nib">
+                      NIB Angka (=)
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div id="sql-output-list" class="sql-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: KAMUS BLOK LOKAL -->
+    <section id="tab-dictionary" class="tab-panel" hidden>
+      <div class="split-tab-layout">
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title" id="dict-form-title">Tambah Titik Blok / Dukuh</h2>
+          </div>
+          <form id="dict-form" class="panel-body stack">
+            <input type="hidden" id="dict-id">
+            <div class="field">
+              <label for="dict-desa">Desa / Kelurahan *</label>
+              <input type="text" id="dict-desa" required placeholder="Wado">
+            </div>
+            <div class="field">
+              <label for="dict-blok">Nama Blok / Dukuh *</label>
+              <input type="text" id="dict-blok" required placeholder="Blok Gempol">
+            </div>
+            <div class="field">
+              <label for="dict-paste-coord">Tempel Cepat Google Maps</label>
+              <input type="text" id="dict-paste-coord" class="mono" placeholder="-7.207895, 111.478542">
+            </div>
+            <div class="field-grid">
+              <div class="field">
+                <label for="dict-lat">Latitude *</label>
+                <input type="number" id="dict-lat" class="mono" step="any" required placeholder="-7.207895">
+              </div>
+              <div class="field">
+                <label for="dict-lon">Longitude *</label>
+                <input type="number" id="dict-lon" class="mono" step="any" required placeholder="111.478542">
+              </div>
+            </div>
+            <div class="field">
+              <label for="dict-catatan">Catatan</label>
+              <textarea id="dict-catatan" rows="2" placeholder="Patokan jalan atau keterangan area"></textarea>
+            </div>
+            <div class="btn-group">
+              <button type="submit" class="btn btn-primary" id="dict-submit-btn">Simpan Blok</button>
+              <button type="button" class="btn" id="dict-cancel-btn" hidden>Batal</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Kamus Blok Lokal</h2>
+            <div class="btn-group">
+              <button type="button" class="btn btn-sm" id="btn-dict-import">Impor</button>
+              <input type="file" id="dict-import-file" accept=".json,.csv,text/csv,application/json" hidden>
+              <button type="button" class="btn btn-sm" id="btn-dict-export-json">JSON</button>
+              <button type="button" class="btn btn-sm" id="btn-dict-export-csv">CSV</button>
+              <button type="button" class="btn btn-sm btn-danger" id="btn-dict-reset-seed">Reset Awal</button>
+            </div>
+          </div>
+          <div class="panel-body stack">
+            <div class="table-toolbar">
+              <input type="search" id="dict-search" placeholder="Cari desa atau blok...">
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Desa</th>
+                    <th>Nama Blok</th>
+                    <th>Koordinat</th>
+                    <th>Catatan</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="dict-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: LOG BERKAS TERTUNDA (PENDING) -->
+    <section id="tab-pending" class="tab-panel" hidden>
+      <div class="split-tab-layout">
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title" id="pending-form-title">Catat Berkas Tertunda (KW4 / KW5 / KW6)</h2>
+          </div>
+          <form id="pending-form" class="panel-body stack">
+            <input type="hidden" id="pend-id">
+            <div class="field-grid">
+              <div class="field">
+                <label for="pend-nohak">Nomor Hak</label>
+                <input type="text" id="pend-nohak" class="mono" placeholder="HM 00124">
+              </div>
+              <div class="field">
+                <label for="pend-nib">NIB</label>
+                <input type="text" id="pend-nib" class="mono" placeholder="00951">
+              </div>
+            </div>
+            <div class="field-grid">
+              <div class="field">
+                <label for="pend-blok">Blok / Desa</label>
+                <input type="text" id="pend-blok" placeholder="Blok Sudung, Wado">
+              </div>
+              <div class="field">
+                <label for="pend-luas">Luas (m²)</label>
+                <input type="text" id="pend-luas" class="mono" placeholder="332">
+              </div>
+            </div>
+            <div class="field">
+              <label for="pend-warkah">Nomor Warkah</label>
+              <input type="text" id="pend-warkah" class="mono" placeholder="DI 208 / 2003">
+            </div>
+            <div class="field">
+              <label for="pend-ket">Keterangan</label>
+              <textarea id="pend-ket" rows="3" placeholder="Kendala atau tindak lanjut"></textarea>
+            </div>
+            <div class="btn-group">
+              <button type="submit" class="btn btn-primary" id="pend-submit-btn">Simpan Log</button>
+              <button type="button" class="btn" id="pend-cancel-btn" hidden>Batal</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Rekap Berkas Pending</h2>
+            <button type="button" class="btn btn-sm btn-primary" id="btn-pending-export-csv">Unduh CSV</button>
+          </div>
+          <div class="panel-body stack">
+            <div class="table-toolbar">
+              <input type="search" id="pend-search" placeholder="Cari No. Hak, NIB, atau blok...">
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>No. Hak</th>
+                    <th>NIB</th>
+                    <th>Blok</th>
+                    <th>Luas</th>
+                    <th>No. Warkah</th>
+                    <th>Keterangan</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="pending-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- SETTINGS MODAL -->
+  <dialog id="settings-dialog" class="modal">
+    <div class="modal-head">
+      <h2>Kolom Atribut ArcGIS</h2>
+      <button type="button" class="btn btn-sm" id="btn-close-settings">Tutup</button>
+    </div>
+    <form id="settings-form">
+      <div class="modal-body stack">
+        <div class="field-grid">
+          <div class="field">
+            <label for="cfg-field-nib">Kolom NIB</label>
+            <input type="text" id="cfg-field-nib" class="mono" required>
+          </div>
+          <div class="field">
+            <label for="cfg-field-nama">Kolom Nama Pemilik</label>
+            <input type="text" id="cfg-field-nama" class="mono" required>
+          </div>
+          <div class="field">
+            <label for="cfg-field-area">Kolom Luas</label>
+            <input type="text" id="cfg-field-area" class="mono" required>
+          </div>
+          <div class="field">
+            <label for="cfg-field-nlp">Kolom NLP</label>
+            <input type="text" id="cfg-field-nlp" class="mono" required>
+          </div>
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="cfg-upper-name">
+          Gunakan <code>UPPER()</code> bawaan pada Nama Pemilik
+        </label>
+        <label class="checkbox-row">
+          <input type="checkbox" id="cfg-numeric-nib">
+          Format angka (<code>= 951</code>) untuk NIB dari Join Excel
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-sm" id="btn-reset-settings">Reset Default</button>
+        <button type="submit" class="btn btn-sm btn-primary">Simpan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./vendor/leaflet/leaflet.js"></script>
+  <script src="./vendor/xlsx/xlsx.full.min.js"></script>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
