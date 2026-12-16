@@ -55,22 +55,32 @@
                   hidden
                 >
                 <button type="button" class="btn btn-sm btn-primary" id="btn-load-shp">
-                  Muat SHP / XLS
+                  + Tambah SHP / XLS
                 </button>
                 <button type="button" class="btn btn-sm btn-danger" id="btn-clear-shp" hidden>
-                  Hapus
+                  Hapus Semua
                 </button>
               </div>
             </div>
             <div class="panel-body stack">
               <div id="shp-status-bar" class="shp-status" data-loaded="false"></div>
+              <div id="shp-layers-list" class="shp-layers-list" hidden></div>
 
               <div id="shp-search-wrap" class="field" hidden>
-                <label for="shp-search-input">Cari NIB / Nama Pemilik</label>
+                <div class="search-head-row">
+                  <label for="shp-search-input">Cari Data Desa</label>
+                  <div class="segmented search-modes" id="shp-search-modes" role="group" aria-label="Mode pencarian">
+                    <button type="button" data-mode="all" class="is-active">Semua</button>
+                    <button type="button" data-mode="nib">NIB</button>
+                    <button type="button" data-mode="nama">Nama</button>
+                    <button type="button" data-mode="hak">No. Hak</button>
+                    <button type="button" data-mode="su">SU</button>
+                  </div>
+                </div>
                 <input
                   type="search"
                   id="shp-search-input"
-                  placeholder="Ketik NIB (00792) atau nama pemilik..."
+                  placeholder="Ketik NIB, Nama Pemilik, No. Hak, atau SU..."
                   autocomplete="off"
                 >
                 <div id="shp-search-results" class="shp-results" hidden></div>
@@ -264,6 +274,10 @@
             <div class="map-subbar">
               <div class="btn-group">
                 <label class="checkbox-row">
+                  <input type="checkbox" id="toggle-village-bounds" checked>
+                  <span class="legend-dot is-village"></span>Batas Desa
+                </label>
+                <label class="checkbox-row">
                   <input type="checkbox" id="toggle-roads-overlay">
                   <span class="legend-dot is-road"></span>Jalan
                 </label>
@@ -282,7 +296,7 @@
               <div id="map-offline-banner" class="map-offline-banner" hidden></div>
               <div id="map-canvas" aria-label="Peta interaktif Kabupaten Blora"></div>
               <div class="map-foot">
-                <span>Biru: ter-join · Kuning: belum ter-join</span>
+                <span>Biru: lama · Kuning: kosong · Hijau: digitasi baru</span>
                 <span class="mono">Grid 500 × 500 m</span>
               </div>
             </div>
@@ -580,8 +594,12 @@
             <input type="text" id="cfg-field-nib" class="mono" required>
           </div>
           <div class="field">
-            <label for="cfg-field-nama">Kolom Nama Pemilik</label>
+            <label for="cfg-field-nama">Kolom Pemilik Akhir / Utama</label>
             <input type="text" id="cfg-field-nama" class="mono" required>
+          </div>
+          <div class="field is-full">
+            <label for="cfg-field-nama-pertama">Kolom Pemilik Pertama (Opsional, mis. DetailKW$.Pemilik_Pertama)</label>
+            <input type="text" id="cfg-field-nama-pertama" class="mono" placeholder="Kosongkan jika hanya 1 kolom nama">
           </div>
           <div class="field">
             <label for="cfg-field-area">Kolom Luas</label>

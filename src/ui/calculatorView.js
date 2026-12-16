@@ -32,6 +32,7 @@ export function createCalculatorView({
   const btnLayerOsm = document.getElementById('btn-layer-osm');
   const gridOverlayCheckbox = document.getElementById('toggle-grid-overlay');
   const parcelOverlayCheckbox = document.getElementById('toggle-parcel-overlay');
+  const villageBoundsCheckbox = document.getElementById('toggle-village-bounds');
   const roadsOverlayCheckbox = document.getElementById('toggle-roads-overlay');
   const waterOverlayCheckbox = document.getElementById('toggle-water-overlay');
   const railsOverlayCheckbox = document.getElementById('toggle-rails-overlay');
@@ -446,6 +447,13 @@ export function createCalculatorView({
     onSaveSettings({ ...current, showParcelOverlay: parcelOverlayCheckbox.checked });
   });
 
+  villageBoundsCheckbox?.addEventListener('change', () => {
+    const visible = Boolean(villageBoundsCheckbox.checked);
+    mapView.setVillageBoundsVisible(visible);
+    const current = getSettings();
+    onSaveSettings({ ...current, showVillageBounds: visible });
+  });
+
   function handleNetworkToggleChange() {
     const roads = Boolean(roadsOverlayCheckbox?.checked);
     const waterways = Boolean(waterOverlayCheckbox?.checked);
@@ -528,6 +536,10 @@ export function createCalculatorView({
         parcelOverlayCheckbox.checked = settings.showParcelOverlay !== false;
         mapView.setParcelsVisible(parcelOverlayCheckbox.checked);
       }
+      if (villageBoundsCheckbox) {
+        villageBoundsCheckbox.checked = settings.showVillageBounds !== false;
+        mapView.setVillageBoundsVisible(villageBoundsCheckbox.checked);
+      }
       if (roadsOverlayCheckbox) roadsOverlayCheckbox.checked = Boolean(settings.showRoads);
       if (waterOverlayCheckbox) waterOverlayCheckbox.checked = Boolean(settings.showWaterways);
       if (railsOverlayCheckbox) railsOverlayCheckbox.checked = Boolean(settings.showRailways);
@@ -597,15 +609,22 @@ export function createCalculatorView({
     },
 
     fillFromUnmappedRecord(record) {
-      if (record.nib) nibInput.value = record.nib;
+      nibInput.value = record.nib || '';
       if (record.nama) namaInput.value = record.nama.split(';')[0].trim();
       const numLuas = parseFloat(String(record.luas).replace(',', '.'));
       if (Number.isFinite(numLuas) && numLuas > 0) {
         luasInput.value = String(numLuas);
       }
       renderSql();
+      const idLabel = record.nib
+        ? `NIB ${record.nib}`
+        : record.nomorHak
+          ? `No. Hak ${record.nomorHak}`
+          : record.suratUkur
+            ? `SU ${record.suratUkur}`
+            : 'Berkas ini';
       showToast(
-        `NIB ${record.nib} hanya ada di XLS (belum terpetakan di SHP). Atribut diisikan ke panel SQL.`,
+        `${idLabel} belum terpetakan di SHP. Atribut diisikan ke SQL & Filter Luas.`,
         'info'
       );
     },

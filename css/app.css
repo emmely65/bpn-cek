@@ -274,6 +274,116 @@ body {
   font-weight: 600;
 }
 
+.shp-layers-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.shp-layers-list[hidden] {
+  display: none;
+}
+
+.layer-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 3.5px 6px 3.5px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-subtle);
+  font-size: 11.5px;
+  color: var(--text-primary);
+}
+
+.layer-chip.is-xls-chip {
+  background: var(--bg-surface);
+  border-style: dashed;
+}
+
+.layer-chip-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  cursor: pointer;
+  user-select: none;
+}
+
+.layer-chip-toggle input[type='checkbox'] {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.layer-chip-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 210px;
+  font-weight: 600;
+}
+
+.layer-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.layer-dot.is-base {
+  background: #0284c7;
+}
+
+.layer-dot.is-overlay {
+  background: #10b981;
+}
+
+.layer-dot.is-xls {
+  background: #d95d24;
+}
+
+.layer-warn {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--warn-text);
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  border-radius: 999px;
+  padding: 0 5px;
+  white-space: nowrap;
+}
+
+.layer-chip-remove {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1;
+  padding: 1px 4px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.layer-chip-remove:hover {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.search-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.search-modes button {
+  padding: 3px 8px;
+  font-size: 11.5px;
+}
+
 .shp-results {
   display: flex;
   flex-direction: column;
@@ -338,6 +448,12 @@ body {
 .shp-badge.is-mapped {
   background: var(--success-bg);
   color: var(--success-ink);
+}
+
+.shp-badge.is-overlay {
+  background: #d1fae5;
+  color: #065f46;
+  border: 1px solid #6ee7b7;
 }
 
 .shp-badge.is-unmapped {
@@ -476,6 +592,11 @@ body {
   font-size: 12px;
   font-weight: 700;
   color: var(--violet);
+}
+
+.seq-switch button {
+  padding: 2.5px 7px;
+  font-size: 11px;
 }
 
 .seq-chip-list {
@@ -914,6 +1035,19 @@ body {
   border-radius: 2px;
 }
 
+.legend-dot.is-village {
+  background: repeating-linear-gradient(
+    90deg,
+    #fb7185 0px,
+    #fb7185 6px,
+    transparent 6px,
+    transparent 9px,
+    #fb7185 9px,
+    #fb7185 11px
+  );
+  width: 14px;
+}
+
 .legend-dot.is-road {
   background: #f97316;
 }
@@ -984,6 +1118,22 @@ body {
 .map-grid-label.is-center {
   background: rgba(217, 93, 36, 0.94);
   color: #ffffff;
+}
+
+.map-village-label {
+  background: rgba(24, 24, 27, 0.72);
+  color: #fda4af;
+  border: 1px solid rgba(251, 113, 133, 0.65);
+  font-family: var(--font-sans);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-align: center;
+  line-height: 16px;
+  border-radius: 999px;
+  padding: 0 6px;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 .map-neighbor-tag {

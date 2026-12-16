@@ -6,6 +6,7 @@
 export const DEFAULT_FIELD_CONFIG = Object.freeze({
   nib: 'NIB',
   nama: 'NAMA',
+  namaPertama: '',
   area: 'Shape_Area',
   nlp: 'NLP',
 });
@@ -100,14 +101,21 @@ export function buildArcGisQueries(params) {
     }
   }
 
-  // (b) Filter Nama Pemilik
+  // (b) Filter Nama Pemilik (supports optional Pemilik Pertama + Pemilik Akhir dual search)
   const cleanNama = String(params.nama ?? '').trim();
+  const rawNamaPertama = String(fields.namaPertama ?? '').trim();
   let namaSql = '';
   if (cleanNama) {
-    if (params.caseInsensitiveName) {
-      namaSql = `UPPER(${fNama}) LIKE '%${escapeSqlString(cleanNama.toUpperCase())}%'`;
+    const buildLike = (quotedCol) =>
+      params.caseInsensitiveName
+        ? `UPPER(${quotedCol}) LIKE '%${escapeSqlString(cleanNama.toUpperCase())}%'`
+        : `${quotedCol} LIKE '%${escapeSqlString(cleanNama)}%'`;
+
+    if (rawNamaPertama) {
+      const fNamaPertama = quoteField(rawNamaPertama, rawNamaPertama);
+      namaSql = `(${buildLike(fNamaPertama)} OR ${buildLike(fNama)})`;
     } else {
-      namaSql = `${fNama} LIKE '%${escapeSqlString(cleanNama)}%'`;
+      namaSql = buildLike(fNama);
     }
   }
 

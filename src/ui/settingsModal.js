@@ -15,6 +15,7 @@ export function createSettingsModal({ getSettings, onSaveSettings }) {
 
   const inputNib = document.getElementById('cfg-field-nib');
   const inputNama = document.getElementById('cfg-field-nama');
+  const inputNamaPertama = document.getElementById('cfg-field-nama-pertama');
   const inputArea = document.getElementById('cfg-field-area');
   const inputNlp = document.getElementById('cfg-field-nlp');
   const inputUpper = document.getElementById('cfg-upper-name');
@@ -24,6 +25,7 @@ export function createSettingsModal({ getSettings, onSaveSettings }) {
     const s = getSettings();
     inputNib.value = s.fields.nib;
     inputNama.value = s.fields.nama;
+    if (inputNamaPertama) inputNamaPertama.value = s.fields.namaPertama || '';
     inputArea.value = s.fields.area;
     inputNlp.value = s.fields.nlp;
     inputUpper.checked = Boolean(s.caseInsensitiveName);
@@ -46,6 +48,7 @@ export function createSettingsModal({ getSettings, onSaveSettings }) {
   resetBtn?.addEventListener('click', () => {
     inputNib.value = DEFAULT_FIELD_CONFIG.nib;
     inputNama.value = DEFAULT_FIELD_CONFIG.nama;
+    if (inputNamaPertama) inputNamaPertama.value = '';
     inputArea.value = DEFAULT_FIELD_CONFIG.area;
     inputNlp.value = DEFAULT_FIELD_CONFIG.nlp;
     inputUpper.checked = true;
@@ -60,6 +63,7 @@ export function createSettingsModal({ getSettings, onSaveSettings }) {
       fields: {
         nib: inputNib.value.trim() || DEFAULT_FIELD_CONFIG.nib,
         nama: inputNama.value.trim() || DEFAULT_FIELD_CONFIG.nama,
+        namaPertama: inputNamaPertama ? inputNamaPertama.value.trim() : '',
         area: inputArea.value.trim() || DEFAULT_FIELD_CONFIG.area,
         nlp: inputNlp.value.trim() || DEFAULT_FIELD_CONFIG.nlp,
       },

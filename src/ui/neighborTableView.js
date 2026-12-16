@@ -16,6 +16,7 @@ import {
   buildNeighborArcGisSql,
   formatNeighborSummary,
 } from '../core/neighborMatcher.js';
+import { formatOwnerSummary } from '../core/parcelIndex.js';
 import { tm3ToWgs84 } from '../core/projection.js';
 import { copyText, escapeHtml, showToast } from './clipboard.js';
 
@@ -107,12 +108,8 @@ export function createNeighborTableView({
     const chosen = cands[selectedIdx[dir.key]];
 
     if (cands.length === 1) {
-      const detail = [
-        `NIB ${chosen.nib || '—'}`,
-        chosen.nama ? chosen.nama.split(';')[0].trim() : '',
-      ]
-        .filter(Boolean)
-        .join(' · ');
+      const ownerStr = formatOwnerSummary(chosen);
+      const detail = [`NIB ${chosen.nib || '—'}`, ownerStr].filter(Boolean).join(' · ');
       statusEl.innerHTML = `
         <span class="nb-pill is-hit">Ketemu di SHP</span>
         <div class="nb-cand-meta">${escapeHtml(detail)}</div>
@@ -120,7 +117,8 @@ export function createNeighborTableView({
     } else {
       const optionsHtml = cands
         .map((c, idx) => {
-          const label = `NIB ${c.nib || '—'} · ${(c.nama || '').split(';')[0].trim().slice(0, 22)}`;
+          const ownerStr = formatOwnerSummary(c).slice(0, 28);
+          const label = `NIB ${c.nib || '—'} · ${ownerStr}`;
           const sel = idx === selectedIdx[dir.key] ? ' selected' : '';
           return `<option value="${idx}"${sel}>${escapeHtml(label)}</option>`;
         })

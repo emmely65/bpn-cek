@@ -5,7 +5,7 @@
 
 import { DEFAULT_FIELD_CONFIG } from '../core/queryBuilder.js';
 
-export const SEED_VERSION = '2';
+export const SEED_VERSION = '3';
 
 export const SEED_DICTIONARY = Object.freeze([
   {
@@ -25,6 +25,14 @@ export const SEED_DICTIONARY = Object.freeze([
     catatan: 'Pusat Krajan / Balai Desa Wado — Kec. Kedungtuban (NLP 1:1.000: 49.2-10.071-07-2)',
   },
   {
+    id: 'seed-wado-krajan-rt05',
+    desa: 'Wado',
+    namaBlok: 'Blok Krajan RT05 RW01',
+    lat: -7.200328,
+    lon: 111.501342,
+    catatan: 'Perkiraan area Krajan — Kec. Kedungtuban (NLP 1:1.000: 49.2-10.071-07-2)',
+  },
+  {
     id: 'seed-wado-sudung',
     desa: 'Wado',
     namaBlok: 'Blok Sudung',
@@ -40,6 +48,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   numericNib: false,
   showGridOverlay: true,
   showParcelOverlay: true,
+  showVillageBounds: true,
   showRoads: false,
   showWaterways: false,
   showRailways: false,

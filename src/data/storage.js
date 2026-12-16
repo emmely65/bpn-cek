@@ -169,6 +169,7 @@ export function loadSettings() {
       numericNib: DEFAULT_SETTINGS.numericNib,
       showGridOverlay: DEFAULT_SETTINGS.showGridOverlay,
       showParcelOverlay: DEFAULT_SETTINGS.showParcelOverlay,
+      showVillageBounds: DEFAULT_SETTINGS.showVillageBounds,
       showRoads: DEFAULT_SETTINGS.showRoads,
       showWaterways: DEFAULT_SETTINGS.showWaterways,
       showRailways: DEFAULT_SETTINGS.showRailways,
@@ -179,6 +180,7 @@ export function loadSettings() {
     fields: {
       nib: String(parsed.fields?.nib || DEFAULT_SETTINGS.fields.nib).trim() || DEFAULT_SETTINGS.fields.nib,
       nama: String(parsed.fields?.nama || DEFAULT_SETTINGS.fields.nama).trim() || DEFAULT_SETTINGS.fields.nama,
+      namaPertama: String(parsed.fields?.namaPertama ?? '').trim(),
       area: String(parsed.fields?.area || DEFAULT_SETTINGS.fields.area).trim() || DEFAULT_SETTINGS.fields.area,
       nlp: String(parsed.fields?.nlp || DEFAULT_SETTINGS.fields.nlp).trim() || DEFAULT_SETTINGS.fields.nlp,
     },
@@ -186,6 +188,7 @@ export function loadSettings() {
     numericNib: Boolean(parsed.numericNib),
     showGridOverlay: parsed.showGridOverlay !== false,
     showParcelOverlay: parsed.showParcelOverlay !== false,
+    showVillageBounds: parsed.showVillageBounds !== false,
     showRoads: Boolean(parsed.showRoads),
     showWaterways: Boolean(parsed.showWaterways),
     showRailways: Boolean(parsed.showRailways),

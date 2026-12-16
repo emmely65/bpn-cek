@@ -27,21 +27,23 @@ export function createMapView({
       statusEl.hidden = false;
     }
     return {
-      setPoint() {},
-      setGridVisible() {},
-      setParcels() {},
-      clearParcels() {},
-      highlightParcel() {},
-      highlightNeighbors() {},
-      highlightSequentialNibs() {},
-      highlightAreaCandidates() {},
-      clearSpecialHighlights() {},
-      setSketchOverlay() {},
-      clearSketchOverlay() {},
-      setBaseNetworkVisibility() {},
-      setParcelsVisible() {},
-      setBaseLayer() {},
-      invalidateSize() {},
+      setPoint() { },
+      setGridVisible() { },
+      setParcels() { },
+      clearParcels() { },
+      highlightParcel() { },
+      highlightNeighbors() { },
+      highlightSequentialNibs() { },
+      highlightAreaCandidates() { },
+      clearSpecialHighlights() { },
+      setSketchOverlay() { },
+      clearSketchOverlay() { },
+      setBaseNetworkVisibility() { },
+      setVillageBoundsVisible() { },
+      setParcelsVisible() { },
+      setLayerVisibility() { },
+      setBaseLayer() { },
+      invalidateSize() { },
     };
   }
 
@@ -53,15 +55,25 @@ export function createMapView({
     zoomControl: true,
     attributionControl: true,
     preferCanvas: true,
+    wheelDebounceTime: 40,
+    wheelPxPerZoomLevel: 90,
   });
 
-  const canvasRenderer = L.canvas({ padding: 0.4 });
+  // Lean canvas padding (0.15 vs 0.4) cuts offscreen pixel fill area by ~55%
+  const canvasRenderer = L.canvas({ padding: 0.15, tolerance: 2 });
+
+  const tilePerfOpts = {
+    maxZoom: 20,
+    maxNativeZoom: 19,
+    updateWhenZooming: false,
+    updateWhenIdle: true,
+    keepBuffer: 4,
+  };
 
   const satelliteLayer = L.tileLayer(
     'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     {
-      maxZoom: 20,
-      maxNativeZoom: 19,
+      ...tilePerfOpts,
       attribution: 'Esri World Imagery',
     }
   );
@@ -69,8 +81,7 @@ export function createMapView({
   const osmLayer = L.tileLayer(
     'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
     {
-      maxZoom: 20,
-      maxNativeZoom: 19,
+      ...tilePerfOpts,
       attribution: '&copy; OpenStreetMap',
     }
   );
@@ -125,8 +136,7 @@ export function createMapView({
   const esriRoadsTileLayer = L.tileLayer(
     'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',
     {
-      maxZoom: 20,
-      maxNativeZoom: 19,
+      ...tilePerfOpts,
       opacity: 0.92,
       interactive: false,
     }
@@ -136,20 +146,95 @@ export function createMapView({
   const osmHybridFallbackLayer = L.tileLayer(
     'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
     {
-      maxZoom: 20,
-      maxNativeZoom: 19,
+      ...tilePerfOpts,
       opacity: 0.42,
       interactive: false,
     }
   );
 
-  // Layer stack: Base Parcels -> Waterways/Railways -> Sleuth -> Highlight -> 3x3 Grid -> Crosshair
+  // Layer stack: Base Parcels -> Village Bounds -> Waterways/Railways -> Sleuth -> Highlight -> 3x3 Grid -> Crosshair
   const parcelLayerGroup = L.layerGroup().addTo(map);
+  const villageBoundsGroup = L.layerGroup();
   const waterNetworkGroup = L.layerGroup();
   const railNetworkGroup = L.layerGroup();
   const sleuthLayerGroup = L.layerGroup().addTo(map);
   const highlightLayerGroup = L.layerGroup().addTo(map);
   const gridLayerGroup = L.layerGroup().addTo(map);
+
+  let villageBoundsLoaded = false;
+  let villageBoundsLoading = false;
+
+  async function ensureVillageBoundsLoaded() {
+    if (villageBoundsLoaded || villageBoundsLoading) return;
+    villageBoundsLoading = true;
+    try {
+      const res = await fetch('./src/data/kedungtubanDesaBounds.json');
+      if (!res.ok) return;
+      const geojson = await res.json();
+      const features = Array.isArray(geojson?.features) ? geojson.features : [];
+
+      for (const feat of features) {
+        const geom = feat.geometry;
+        if (!geom) continue;
+
+        // Convert GeoJSON [lon, lat] rings to Leaflet [lat, lon]
+        const polyList =
+          geom.type === 'Polygon'
+            ? [geom.coordinates]
+            : geom.type === 'MultiPolygon'
+              ? geom.coordinates
+              : [];
+
+        for (const rings of polyList) {
+          const latLonRings = rings.map((ring) => ring.map(([lon, lat]) => [lat, lon]));
+
+          // Dark casing underneath for crisp contrast on bright roofs & dark fields
+          L.polygon(latLonRings, {
+            renderer: canvasRenderer,
+            smoothFactor: 1.5,
+            color: '#18181b',
+            weight: 3.6,
+            opacity: 0.62,
+            fill: false,
+            interactive: false,
+          }).addTo(villageBoundsGroup);
+
+          // Standard dash-dot rose administrative boundary line
+          L.polygon(latLonRings, {
+            renderer: canvasRenderer,
+            smoothFactor: 1.5,
+            color: '#fb7185',
+            weight: 2.0,
+            dashArray: '10 5 2 5',
+            opacity: 0.96,
+            fill: false,
+            interactive: false,
+          }).addTo(villageBoundsGroup);
+        }
+
+        const desaName = feat.properties?.desa;
+        const center = feat.properties?.center;
+        if (desaName && center && Number.isFinite(center.lat) && Number.isFinite(center.lon)) {
+          const labelIcon = L.divIcon({
+            className: 'map-village-label',
+            html: `<span>DESA ${escapeHtml(desaName.toUpperCase())}</span>`,
+            iconSize: [120, 18],
+            iconAnchor: [60, 9],
+          });
+          L.marker([center.lat, center.lon], {
+            icon: labelIcon,
+            interactive: false,
+          }).addTo(villageBoundsGroup);
+        }
+      }
+
+      villageBoundsLoaded = true;
+    } catch {
+      // Fail silently if JSON is unavailable
+    } finally {
+      villageBoundsLoading = false;
+    }
+  }
 
   const netState = {
     roads: false,
@@ -243,8 +328,89 @@ export function createMapView({
     }
   }
 
+  let allParcels = [];
+  const hiddenLayerIds = new Set();
+  const visibleParcelLayers = new Map();
+  let lastGridCenterCode = '';
+  let viewportRafId = null;
+
+  function syncVisibleParcels() {
+    if (!showParcels || allParcels.length === 0) return;
+
+    const padded = map.getBounds().pad(0.25);
+    const vSouth = padded.getSouth();
+    const vNorth = padded.getNorth();
+    const vWest = padded.getWest();
+    const vEast = padded.getEast();
+
+    const neededIds = new Set();
+
+    for (let i = 0; i < allParcels.length; i += 1) {
+      const parcel = allParcels[i];
+      if (parcel.layerId && hiddenLayerIds.has(parcel.layerId)) {
+        continue;
+      }
+      const b = parcel.bbox;
+      if (b) {
+        if (b[2] < vSouth || b[0] > vNorth || b[3] < vWest || b[1] > vEast) {
+          continue;
+        }
+      }
+      neededIds.add(parcel.id);
+
+      if (!visibleParcelLayers.has(parcel.id)) {
+        const isOverlay = Boolean(parcel.isOverlayLayer);
+        const isOrphan = parcel.isUnjoined;
+        const style = isOverlay
+          ? {
+              color: '#10b981',
+              weight: 2.1,
+              fillColor: '#34d399',
+              fillOpacity: 0.26,
+            }
+          : {
+              color: isOrphan ? '#fde047' : '#38bdf8',
+              weight: isOrphan ? 1.35 : 1.05,
+              fillColor: isOrphan ? '#facc15' : '#0284c7',
+              fillOpacity: isOrphan ? 0.18 : 0.12,
+            };
+
+        const layer = L.polygon(parcel.latLonRings, {
+          renderer: canvasRenderer,
+          smoothFactor: 1.5,
+          ...style,
+        });
+
+        layer.on('click', (ev) => {
+          L.DomEvent.stopPropagation(ev);
+          drawHighlightedParcel(parcel, { openPopup: true, zoom: false });
+          onSelectParcel?.(parcel);
+        });
+
+        layer.addTo(parcelLayerGroup);
+        visibleParcelLayers.set(parcel.id, layer);
+      }
+    }
+
+    for (const [id, layer] of visibleParcelLayers.entries()) {
+      if (!neededIds.has(id)) {
+        parcelLayerGroup.removeLayer(layer);
+        visibleParcelLayers.delete(id);
+      }
+    }
+  }
+
+  function scheduleViewportSync() {
+    if (viewportRafId !== null) return;
+    viewportRafId = requestAnimationFrame(() => {
+      viewportRafId = null;
+      syncVisibleParcels();
+    });
+  }
+
   let moveTimer = null;
   map.on('moveend', () => {
+    scheduleViewportSync();
     if (!netState.waterways && !netState.railways) return;
     clearTimeout(moveTimer);
     moveTimer = setTimeout(() => {
@@ -278,12 +444,25 @@ export function createMapView({
         parcel.nib || 'Kosong / Belum Ber-NIB'
       )}</span></div>`
     );
+    if (parcel.sourceLayerName) {
+      const tag = parcel.isOverlayLayer
+        ? ` <span style="color:#0f6a4e;font-weight:700;">(Digitasi Baru)</span>`
+        : '';
+      rows.push(`<div><strong>Sumber:</strong> ${escapeHtml(parcel.sourceLayerName)}${tag}</div>`);
+    }
     if (parcel.isUnjoined) {
       rows.push(
         `<div><strong>Status:</strong> <span style="color:#b45309;font-weight:700;">Poligon Belum Ter-join XLS</span></div>`
       );
     }
-    if (parcel.nama) {
+    if (parcel.pemilikPertama || parcel.pemilikAkhir) {
+      rows.push(
+        `<div><strong>Pemilik Pertama:</strong> ${escapeHtml(parcel.pemilikPertama || '—')}</div>`
+      );
+      rows.push(
+        `<div><strong>Pemilik Akhir:</strong> ${escapeHtml(parcel.pemilikAkhir || '—')}</div>`
+      );
+    } else if (parcel.nama) {
       rows.push(`<div><strong>Pemilik:</strong> ${escapeHtml(parcel.nama)}</div>`);
     }
     if (parcel.nomorHak) {
@@ -304,9 +483,21 @@ export function createMapView({
     return `<div class="parcel-popup">${rows.join('')}</div>`;
   }
 
-  function renderGridOverlay(matrix) {
+  function renderGridOverlay(matrix, { force = false } = {}) {
+    if (!showGrid || !Array.isArray(matrix) || matrix.length === 0) {
+      gridLayerGroup.clearLayers();
+      lastGridCenterCode = '';
+      return;
+    }
+
+    const centerCell = matrix.find((c) => c.isCenter);
+    const centerCode = centerCell ? centerCell.code : '';
+    if (!force && centerCode && centerCode === lastGridCenterCode) {
+      return;
+    }
+
     gridLayerGroup.clearLayers();
-    if (!showGrid || !Array.isArray(matrix) || matrix.length === 0) return;
+    lastGridCenterCode = centerCode;
 
     for (const cell of matrix) {
       const { minX, minY, maxX, maxY } = cell.bounds;
@@ -456,32 +647,15 @@ export function createMapView({
 
     setGridVisible(visible) {
       showGrid = Boolean(visible);
-      renderGridOverlay(lastMatrix);
+      renderGridOverlay(lastMatrix, { force: true });
     },
 
     setParcels(parcels, bounds, { fitBounds = true } = {}) {
       parcelLayerGroup.clearLayers();
+      visibleParcelLayers.clear();
       sleuthLayerGroup.clearLayers();
       highlightLayerGroup.clearLayers();
-
-      for (const parcel of parcels) {
-        const isOrphan = parcel.isUnjoined;
-        const layer = L.polygon(parcel.latLonRings, {
-          renderer: canvasRenderer,
-          color: isOrphan ? '#fde047' : '#38bdf8',
-          weight: isOrphan ? 1.35 : 1.05,
-          fillColor: isOrphan ? '#facc15' : '#0284c7',
-          fillOpacity: isOrphan ? 0.18 : 0.12,
-        });
-
-        layer.on('click', (ev) => {
-          L.DomEvent.stopPropagation(ev);
-          drawHighlightedParcel(parcel, { openPopup: true, zoom: false });
-          onSelectParcel?.(parcel);
-        });
-
-        layer.addTo(parcelLayerGroup);
-      }
+      allParcels = Array.isArray(parcels) ? parcels : [];
 
       if (!showParcels) {
         map.removeLayer(parcelLayerGroup);
@@ -492,9 +666,13 @@ export function createMapView({
       if (fitBounds && bounds) {
         map.fitBounds(bounds, { padding: [24, 24], maxZoom: 17 });
       }
+      scheduleViewportSync();
     },
 
     clearParcels() {
+      allParcels = [];
+      hiddenLayerIds.clear();
+      visibleParcelLayers.clear();
       parcelLayerGroup.clearLayers();
       sleuthLayerGroup.clearLayers();
       highlightLayerGroup.clearLayers();
@@ -547,9 +725,9 @@ export function createMapView({
     },
 
     /**
-     * Highlight sequential nearby NIB polygons in purple to reveal measurement sequence chain.
+     * Highlight sequential nearby NIB or Nomor Hak polygons in purple to reveal measurement sequence chain.
      */
-    highlightSequentialNibs(seqItems, { zoom = true } = {}) {
+    highlightSequentialNibs(seqItems, { zoom = true, labelPrefix = 'NIB' } = {}) {
       sleuthLayerGroup.clearLayers();
       map.closePopup();
       if (!Array.isArray(seqItems) || seqItems.length === 0) return;
@@ -557,7 +735,7 @@ export function createMapView({
       const groupBounds = L.latLngBounds([]);
 
       for (const item of seqItems) {
-        const { parcel, diff } = item;
+        const { parcel, diff, seqLabel } = item;
         if (!parcel?.latLonRings) continue;
 
         const poly = L.polygon(parcel.latLonRings, {
@@ -577,11 +755,12 @@ export function createMapView({
         groupBounds.extend(poly.getBounds());
 
         const diffSign = diff > 0 ? `+${diff}` : String(diff);
+        const codeText = seqLabel || parcel.nib || '—';
         const tagIcon = L.divIcon({
           className: 'map-seq-tag',
-          html: `<span>NIB ${escapeHtml(parcel.nib)} (${diffSign})</span>`,
-          iconSize: [104, 19],
-          iconAnchor: [52, 9],
+          html: `<span>${escapeHtml(labelPrefix)} ${escapeHtml(codeText)} (${diffSign})</span>`,
+          iconSize: [112, 19],
+          iconAnchor: [56, 9],
         });
         L.marker([parcel.lat, parcel.lon], {
           icon: tagIcon,
@@ -688,15 +867,32 @@ export function createMapView({
       ensureNetworkForLocation(c.lat, c.lng);
     },
 
+    setVillageBoundsVisible(visible) {
+      if (visible) {
+        if (!map.hasLayer(villageBoundsGroup)) villageBoundsGroup.addTo(map);
+        ensureVillageBoundsLoaded();
+      } else {
+        map.removeLayer(villageBoundsGroup);
+      }
+    },
+
     setParcelsVisible(visible) {
       showParcels = Boolean(visible);
       if (showParcels) {
         if (!map.hasLayer(parcelLayerGroup)) parcelLayerGroup.addTo(map);
+        scheduleViewportSync();
       } else {
         map.removeLayer(parcelLayerGroup);
         sleuthLayerGroup.clearLayers();
         highlightLayerGroup.clearLayers();
       }
+    },
+
+    setLayerVisibility(layerId, visible) {
+      if (!layerId) return;
+      if (visible) hiddenLayerIds.delete(layerId);
+      else hiddenLayerIds.add(layerId);
+      scheduleViewportSync();
     },
 
     setBaseLayer(name) {
